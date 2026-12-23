@@ -13,10 +13,11 @@ import {
   Clock,
   X,
   ArrowUpRight,
+  User,
 } from 'lucide-react';
 
 // Optional environment variable configuration with safe fallbacks
-const APP_NAME = import.meta.env.VITE_APP_NAME || "Victor's library management dashboard";
+const APP_NAME = import.meta.env.VITE_APP_NAME || "Victor's Library management";
 const DEFAULT_LOAN_DAYS = Number(import.meta.env.VITE_DEFAULT_LOAN_DAYS) || 14;
 const STORAGE_KEY = import.meta.env.VITE_STORAGE_KEY || 'victors_library_books_v1';
 
@@ -89,6 +90,7 @@ const INITIAL_BOOKS = [
     category: 'Technology',
     isbn: '978-0132350884',
     status: 'Available',
+    borrowerName: '',
     borrowedDate: null,
     returnDate: null,
   },
@@ -99,6 +101,7 @@ const INITIAL_BOOKS = [
     category: 'Self-Help',
     isbn: '978-0735211292',
     status: 'Borrowed',
+    borrowerName: 'Chidi Okafor',
     borrowedDate: addDaysToISO(getTodayLocalISO(), -10),
     returnDate: addDaysToISO(getTodayLocalISO(), 4),
   },
@@ -109,6 +112,7 @@ const INITIAL_BOOKS = [
     category: 'Technology',
     isbn: '978-0135957059',
     status: 'Borrowed',
+    borrowerName: 'Amina Bello',
     borrowedDate: addDaysToISO(getTodayLocalISO(), -19),
     returnDate: addDaysToISO(getTodayLocalISO(), -5),
   },
@@ -119,6 +123,7 @@ const INITIAL_BOOKS = [
     category: 'Productivity',
     isbn: '978-1455586691',
     status: 'Available',
+    borrowerName: '',
     borrowedDate: null,
     returnDate: null,
   },
@@ -152,6 +157,7 @@ export default function App() {
 
   // Borrow modal state
   const [borrowTarget, setBorrowTarget] = useState(null);
+  const [borrowerName, setBorrowerName] = useState('');
   const [selectedReturnDate, setSelectedReturnDate] = useState(
     addDaysToISO(getTodayLocalISO(), DEFAULT_LOAN_DAYS)
   );
@@ -206,7 +212,7 @@ export default function App() {
     };
   }, [enrichedBooks]);
 
-  // Filtered books
+  // Filtered books (now also searches borrower name)
   const filteredBooks = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return enrichedBooks.filter((book) => {
@@ -224,7 +230,8 @@ export default function App() {
         book.title.toLowerCase().includes(q) ||
         book.author.toLowerCase().includes(q) ||
         (book.category || '').toLowerCase().includes(q) ||
-        (book.isbn || '').toLowerCase().includes(q)
+        (book.isbn || '').toLowerCase().includes(q) ||
+        (book.borrowerName || '').toLowerCase().includes(q)
       );
     });
   }, [enrichedBooks, searchQuery, statusFilter]);
@@ -245,6 +252,7 @@ export default function App() {
       category: newCategory.trim() || 'General',
       isbn: newIsbn.trim() || 'N/A',
       status: 'Available',
+      borrowerName: '',
       borrowedDate: null,
       returnDate: null,
     };
@@ -259,11 +267,17 @@ export default function App() {
 
   const openBorrowModal = (book) => {
     setBorrowTarget(book);
+    setBorrowerName('');
     setSelectedReturnDate(addDaysToISO(getTodayLocalISO(), DEFAULT_LOAN_DAYS));
   };
 
   const confirmBorrow = () => {
     if (!borrowTarget || !selectedReturnDate) return;
+    const trimmedName = borrowerName.trim();
+    if (!trimmedName) {
+      showToast('Please enter the borrower name.', 'error');
+      return;
+    }
     const today = getTodayLocalISO();
     setBooks((prev) =>
       prev.map((b) =>
@@ -271,6 +285,7 @@ export default function App() {
           ? {
               ...b,
               status: 'Borrowed',
+              borrowerName: trimmedName,
               borrowedDate: today,
               returnDate: selectedReturnDate,
             }
@@ -278,9 +293,10 @@ export default function App() {
       )
     );
     showToast(
-      `"${borrowTarget.title}" borrowed — due ${formatDisplayDate(selectedReturnDate)}.`
+      `"${borrowTarget.title}" borrowed by ${trimmedName} — due ${formatDisplayDate(selectedReturnDate)}.`
     );
     setBorrowTarget(null);
+    setBorrowerName('');
   };
 
   const handleReturnBook = (book) => {
@@ -290,6 +306,7 @@ export default function App() {
           ? {
               ...b,
               status: 'Available',
+              borrowerName: '',
               borrowedDate: null,
               returnDate: null,
             }
@@ -339,9 +356,11 @@ export default function App() {
       <header className="sticky top-0 z-20 border-b border-slate-200 bg-white/90 backdrop-blur">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-4 sm:px-6">
           <div className="flex min-w-0 items-center gap-3">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-900 text-white">
-              <BookOpen className="h-5 w-5" />
-            </div>
+            <img
+              src="/favicon.png"
+              alt={APP_NAME}
+              className="h-10 w-10 shrink-0 rounded-xl border border-slate-200 bg-white object-contain p-0.5"
+            />
             <div className="min-w-0">
               <h1 className="truncate text-lg font-semibold tracking-tight text-slate-900">
                 {APP_NAME}
@@ -495,7 +514,7 @@ export default function App() {
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search title, author, category, or ISBN..."
+              placeholder="Search title, author, borrower, category, or ISBN..."
               className="w-full rounded-lg border border-slate-200 bg-slate-50 py-2 pr-3 pl-9 text-sm outline-none transition focus:border-slate-900 focus:bg-white"
             />
           </div>
@@ -587,6 +606,12 @@ export default function App() {
                     </p>
                     {book.loan.status !== 'Available' && (
                       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 pt-0.5 text-xs">
+                        {book.borrowerName && (
+                          <span className="inline-flex items-center gap-1 font-medium text-slate-700">
+                            <User className="h-3.5 w-3.5 text-slate-400" />
+                            Borrower: {book.borrowerName}
+                          </span>
+                        )}
                         <span className="inline-flex items-center gap-1 text-slate-500">
                           <Calendar className="h-3.5 w-3.5" />
                           Due: {formatDisplayDate(book.returnDate)}
@@ -665,6 +690,12 @@ export default function App() {
                           : 'bg-amber-50/70 text-amber-800'
                       }`}
                     >
+                      {book.borrowerName && (
+                        <p className="mb-1 flex items-center gap-1.5 font-medium">
+                          <User className="h-3.5 w-3.5 shrink-0" />
+                          Borrower: {book.borrowerName}
+                        </p>
+                      )}
                       <p className="flex items-center gap-1.5 font-medium">
                         <Calendar className="h-3.5 w-3.5 shrink-0" />
                         Due: {formatDisplayDate(book.returnDate)}
@@ -738,6 +769,21 @@ export default function App() {
             </div>
 
             <div className="mt-4 space-y-3">
+              <div>
+                <label className="mb-1 block text-xs font-medium text-slate-700">
+                  Borrower Name *
+                </label>
+                <input
+                  type="text"
+                  value={borrowerName}
+                  onChange={(e) => setBorrowerName(e.target.value)}
+                  placeholder="Enter full name of borrower"
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-slate-900 focus:ring-1 focus:ring-slate-900"
+                  autoFocus
+                  required
+                />
+              </div>
+
               <div>
                 <label className="mb-1 block text-xs font-medium text-slate-700">
                   Select Return / Due Date
@@ -828,7 +874,13 @@ export default function App() {
 
       {/* Toast Notification */}
       {toast && (
-        <div className="fixed right-4 bottom-4 z-50 max-w-sm rounded-xl border border-slate-200 bg-slate-900 px-4 py-2.5 text-xs font-medium text-white shadow-lg">
+        <div
+          className={`fixed right-4 bottom-4 z-50 max-w-sm rounded-xl border px-4 py-2.5 text-xs font-medium text-white shadow-lg ${
+            toast.type === 'error'
+              ? 'border-red-500 bg-red-600'
+              : 'border-slate-200 bg-slate-900'
+          }`}
+        >
           {toast.message}
         </div>
       )}
