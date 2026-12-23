@@ -17,7 +17,7 @@ import {
 } from 'lucide-react';
 
 // Optional environment variable configuration with safe fallbacks
-const APP_NAME = import.meta.env.VITE_APP_NAME || "Victor's Library management";
+const APP_NAME = import.meta.env.VITE_APP_NAME || "Victor's Library management Dashboard";
 const DEFAULT_LOAN_DAYS = Number(import.meta.env.VITE_DEFAULT_LOAN_DAYS) || 14;
 const STORAGE_KEY = import.meta.env.VITE_STORAGE_KEY || 'victors_library_books_v1';
 
@@ -212,7 +212,7 @@ export default function App() {
     };
   }, [enrichedBooks]);
 
-  // Filtered books (now also searches borrower name)
+  // Filtered books
   const filteredBooks = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return enrichedBooks.filter((book) => {
@@ -363,7 +363,7 @@ export default function App() {
             />
             <div className="min-w-0">
               <h1 className="truncate text-lg font-semibold tracking-tight text-slate-900">
-                {APP_NAME}
+                Victor's Library management Dashboard
               </h1>
               <p className="truncate text-xs text-slate-500">
                 Library Management &amp; Overdue Tracking
@@ -618,7 +618,7 @@ export default function App() {
                         </span>
                         {book.loan.isOverdue && (
                           <span className="font-semibold text-red-600">
-                            Overdue by {book.loan.overdueDays}{' '}
+                            Overdue by {book.loan.overdueDays}{''}
                             {book.loan.overdueDays === 1 ? 'day' : 'days'}
                           </span>
                         )}
@@ -702,7 +702,7 @@ export default function App() {
                       </p>
                       {book.loan.isOverdue && (
                         <p className="mt-1 font-semibold">
-                          Overdue by {book.loan.overdueDays}{' '}
+                          Overdue by {book.loan.overdueDays}{''}
                           {book.loan.overdueDays === 1 ? 'day' : 'days'}
                         </p>
                       )}
@@ -756,7 +756,7 @@ export default function App() {
                   Borrow Book
                 </h2>
                 <p className="mt-0.5 text-xs text-slate-500">
-                  {borrowTarget.title} — {borrowTarget.author}
+                  Borrowing: {borrowTarget.title} — {borrowTarget.author}
                 </p>
               </div>
               <button
@@ -786,7 +786,7 @@ export default function App() {
 
               <div>
                 <label className="mb-1 block text-xs font-medium text-slate-700">
-                  Select Return / Due Date
+                  Return / Due Date *
                 </label>
                 <input
                   type="date"
@@ -846,7 +846,7 @@ export default function App() {
               Delete Book?
             </h2>
             <p className="mt-1.5 text-xs text-slate-600">
-              Are you sure you want to remove{' '}
+              Are you sure you want to remove{''}
               <span className="font-semibold text-slate-900">
                 {deleteTarget.title}
               </span>
